@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>WSM Book — Дневник трейдера</title>
+<meta name="theme-color" content="#0F1319" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="WSM Book" />
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#0F1319; --surface:#171C24; --surface2:#1E2530; --surface3:#242C39;
+    --border:#2A313D; --borderLight:#3A4250;
+    --text:#E7E9ED; --muted:#8C93A3;
+    --long:#2FBF8F; --short:#E85D6B; --gold:#D9A24B;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(600px 300px at 15% -5%, rgba(217,162,75,0.10), transparent 60%),
+      radial-gradient(500px 260px at 90% 0%, rgba(47,191,143,0.06), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:48px;
+    min-height:100vh;
+  }
+  .mono{font-family:ui-monospace,"SF Mono",Consolas,monospace;}
+  .wrap{max-width:960px;margin:0 auto;padding:28px 16px;}
+
+  /* Header */
+  .header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--gold);}
+  h1{
+    font-size:28px;margin:4px 0 0;letter-spacing:-0.02em;font-weight:800;
+    background:linear-gradient(90deg,#F3F4F6,#B9BEC9);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .btn-primary{
+    display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#E4B665,var(--gold));color:#12151C;
+    border:none;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;
+    box-shadow:0 6px 18px rgba(217,162,75,0.25);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn-primary:active{transform:scale(.96);box-shadow:0 3px 10px rgba(217,162,75,0.2);}
+  .btn-secondary{
+    display:flex;align-items:center;gap:6px;background:var(--surface2);color:var(--text);
+    border:1px solid var(--border);padding:10px 15px;border-radius:12px;font-weight:600;font-size:13px;cursor:pointer;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .btn-secondary:hover{background:var(--surface3);}
+  .btn-secondary:active{transform:scale(.96);}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);padding:10px 16px;border-radius:10px;font-size:14px;cursor:pointer;transition:background .12s ease;}
+  .btn-ghost:hover{background:var(--surface2);color:var(--text);}
+
+  /* Journal bar */
+  .journal-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .journal-bar select{
+    background:var(--surface);border:1px solid var(--border);color:var(--text);
+    padding:9px 12px;border-radius:10px;font-size:14px;font-weight:600;color-scheme:dark;max-width:220px;
+  }
+  .icon-btn{background:var(--surface);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:14px;padding:8px 10px;border-radius:10px;transition:background .12s ease,color .12s ease;}
+  .icon-btn:hover{background:var(--surface2);color:var(--text);}
+
+  .storage-note{font-size:12px;color:var(--muted);margin:0 0 16px;display:flex;align-items:center;gap:6px;}
+
+  /* Deposit bar */
+  .deposit-bar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:14px 18px;margin-bottom:16px;font-size:14px;
+    box-shadow:0 4px 16px rgba(0,0,0,.18);
+  }
+  .deposit-bar input{
+    background:var(--surface2);border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:7px 10px;width:130px;font-size:14px;color-scheme:dark;
+  }
+  .deposit-bar .hint{color:var(--muted);font-size:12px;}
+
+  /* Period bar */
+  .period-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+  .period-bar button{
+    background:transparent;border:1px solid var(--border);color:var(--muted);
+    padding:7px 14px;border-radius:10px;font-size:13px;cursor:pointer;font-weight:600;
+    transition:background .12s ease,color .12s ease;
+  }
+  .period-bar button.active{background:var(--surface2);color:var(--text);border-color:var(--borderLight);}
+  .range-inputs{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);}
+  .range-inputs input{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 8px;font-size:13px;color-scheme:dark;}
+
+  /* Stats */
+  .stats{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;}
+  .stat{
+    flex:1;min-width:140px;background:var(--surface);border:1px solid var(--border);
+    border-radius:14px;padding:16px 18px;border-left:3px solid var(--borderLight);
+    box-shadow:0 4px 16px rgba(0,0,0,.18);
+    transition:transform .15s ease;
+  }
+  .stat:hover{transform:translateY(-2px);}
+  .stat .label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+  .stat .value{font-size:23px;font-weight:800;margin-top:5px;}
+
+  .share-row{display:flex;justify-content:flex-end;margin-bottom:20px;}
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:20px;box-shadow:0 4px 16px rgba(0,0,0,.18);}
+  .panel .title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px;}
+  .empty{padding:36px 0;text-align:center;color:var(--muted);font-size:14px;}
+
+  .filters{display:flex;gap:8px;margin-bottom:12px;}
+  .filters button{
+    background:transparent;border:1px solid var(--border);color:var(--muted);
+    padding:6px 13px;border-radius:10px;font-size:12px;cursor:pointer;font-weight:600;
+    transition:background .12s ease,color .12s ease;
+  }
+  .filters button.active{background:var(--surface2);color:var(--text);border-color:var(--borderLight);}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{text-align:left;padding:11px 12px;font-size:11px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface2);}
+  tbody tr{transition:background .1s ease;}
+  tbody tr:hover{background:rgba(255,255,255,.02);}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .pill{padding:2px 9px;border-radius:7px;font-size:11px;font-weight:700;display:inline-block;}
+  .pill.long{background:rgba(47,191,143,.12);color:var(--long);border:1px solid rgba(47,191,143,.35);}
+  .pill.short{background:rgba(232,93,107,.12);color:var(--short);border:1px solid rgba(232,93,107,.35);}
+  .table-icon-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 4px;transition:color .12s ease;}
+  .table-icon-btn:hover{color:var(--text);}
+  .table-wrap{overflow-x:auto;border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.18);}
+
+  /* Modals */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(6,8,11,.65);backdrop-filter:blur(4px);display:none;
+    align-items:center;justify-content:center;padding:16px;z-index:50;
+  }
+  .modal-bg.open{display:flex;}
+  .modal{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;
+    padding:22px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .modal h2{margin:0 0 16px;font-size:18px;font-weight:800;}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;}
+  .close-btn{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .field{display:flex;flex-direction:column;gap:4px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-size:12px;color:var(--muted);font-weight:600;}
+  .field input,.field select,.field textarea{
+    background:var(--surface2);border:1px solid var(--border);color:var(--text);
+    padding:9px 11px;border-radius:8px;font-size:14px;outline:none;color-scheme:dark;font-family:inherit;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);}
+  .field textarea{resize:none;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+
+  .rr-preview{
+    background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+    padding:10px 14px;font-size:13px;color:var(--muted);
+  }
+  .rr-preview b{color:var(--gold);font-family:ui-monospace,Consolas,monospace;}
+  .auto-preview{
+    border-radius:10px;padding:10px 14px;font-size:13px;font-family:ui-monospace,Consolas,monospace;
+    border:1px solid var(--border);background:var(--surface2);
+  }
+  .auto-preview.tp{border-left:3px solid var(--long);color:var(--long);}
+  .auto-preview.sl{border-left:3px solid var(--short);color:var(--short);}
+  .form-error{
+    display:none;color:var(--short);font-size:13px;background:rgba(232,93,107,.08);
+    border:1px solid rgba(232,93,107,.3);border-radius:10px;padding:9px 13px;
+  }
+
+  #chartSvg{width:100%;height:220px;display:block;}
+  .poster-modal{max-width:360px;text-align:center;padding:18px;}
+  .poster-modal img{width:100%;border-radius:12px;display:block;margin-bottom:14px;border:1px solid var(--border);}
+  .poster-actions{display:flex;gap:8px;}
+  .poster-actions a, .poster-actions button{flex:1;text-align:center;text-decoration:none;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="eyebrow">WSM BOOK</div>
+      <h1>Дневник трейдера</h1>
+    </div>
+    <button class="btn-primary" onclick="openModal()">+ Новая сделка</button>
+  </div>
+
+  <div class="journal-bar">
+    <select id="journalSelect"></select>
+    <button class="icon-btn" onclick="renameJournal()" title="Переименовать дневник">✏️</button>
+    <button class="icon-btn" onclick="deleteJournalPrompt()" title="Удалить дневник">🗑</button>
+  </div>
+
+  <div class="storage-note" id="storageNote"></div>
+
+  <div class="deposit-bar">
+    <span>💰 Стартовый депозит:</span>
+    <input id="depositInput" type="number" step="any" min="0" value="0" />
+    <span class="hint">баланс и доходность считаются сами</span>
+  </div>
+
+  <div class="period-bar" id="periodBar">
+    <button data-p="all" class="active">Всё время</button>
+    <button data-p="range">Свой период</button>
+    <div class="range-inputs" id="rangeInputs" style="display:none;">
+      <input type="date" id="dateFrom" /> <span>—</span> <input type="date" id="dateTo" />
+    </div>
+  </div>
+
+  <div class="stats" id="stats"><div class="empty">Загрузка…</div></div>
+
+  <div class="share-row">
+    <button class="btn-secondary" onclick="shareSummary()">🖼 Карточка результатов</button>
+  </div>
+
+  <div class="panel">
+    <div class="title">Кривая капитала</div>
+    <div id="chartHolder"></div>
+  </div>
+
+  <div class="filters" id="filters">
+    <button data-f="Все" class="active">Все</button>
+    <button data-f="Long">Long</button>
+    <button data-f="Short">Short</button>
+  </div>
+
+  <div class="table-wrap">
+    <div id="tableHolder"></div>
+  </div>
+</div>
+
+<!-- Модалка добавления сделки -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <h2>Новая сделка</h2>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <form id="tradeForm">
+      <div class="grid2">
+        <div class="field"><label>Дата</label><input type="date" id="f_date" required /></div>
+        <div class="field"><label>Пара</label><input type="text" id="f_pair" placeholder="BTCUSDT" required /></div>
+        <div class="field"><label>Направление</label>
+          <select id="f_direction"><option>Long</option><option>Short</option></select>
+        </div>
+        <div class="field"><label>Сетап</label>
+          <select id="f_setup">
+            <option>FVG</option><option>Order Block</option><option>Liquidity Sweep</option>
+            <option>BOS/CHoCH</option><option>Другое</option>
+          </select>
+        </div>
+        <div class="field"><label>Вход</label><input type="number" step="any" id="f_entry" required /></div>
+        <div class="field"><label>Стоп (SL)</label><input type="number" step="any" id="f_sl" /></div>
+        <div class="field full"><label>Тейк (TP)</label><input type="number" step="any" id="f_tp" /></div>
+
+        <div class="field full">
+          <div class="rr-preview">R:R по стопу/тейку — <b id="rrValue">—</b></div>
+        </div>
+
+        <div class="field"><label>Риск на сделку, $</label><input type="number" step="any" id="f_risk" placeholder="напр. 50" /></div>
+        <div class="field"><label>Результат сделки</label>
+          <select id="f_result">
+            <option value="tp">🎯 Сработал тейк</option>
+            <option value="sl">🛑 Сработал стоп</option>
+            <option value="manual">✋ Закрыл вручную</option>
+          </select>
+        </div>
+
+        <div class="field full" id="autoBlock">
+          <div class="auto-preview" id="autoPreviewText">Заполни стоп, тейк и риск</div>
+        </div>
+
+        <div class="field" id="manualExitField" style="display:none;"><label>Цена выхода</label><input type="number" step="any" id="f_exit" /></div>
+        <div class="field" id="manualPnlField" style="display:none;"><label>PnL ($) — обязательно</label><input type="number" step="any" id="f_pnl" placeholder="напр. -35 или 120" /></div>
+
+        <div class="field full"><label>Заметки</label><textarea id="f_notes" rows="2" placeholder="Контекст, ошибки, HTF-флоу..."></textarea></div>
+
+        <div class="field full form-error" id="formError"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" onclick="closeModal()">Отмена</button>
+        <button type="submit" class="btn-primary">Сохранить сделку</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Модалка плаката -->
+<div class="modal-bg" id="posterModalBg">
+  <div class="modal poster-modal" onclick="event.stopPropagation()">
+    <div class="modal-head" style="margin-bottom:12px;">
+      <h2 style="font-size:15px;">Карточка результата</h2>
+      <button class="close-btn" onclick="closePosterModal()">✕</button>
+    </div>
+    <img id="posterImg" alt="Карточка результата" />
+    <div class="poster-actions">
+      <a id="posterDownload" class="btn-primary" download="result.png">Скачать</a>
+      <button class="btn-ghost" onclick="closePosterModal()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= Хранилище: Telegram CloudStorage с фоллбеком на localStorage ================= */
+const tgApp = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+const useCloud = !!(tgApp && tgApp.CloudStorage);
+
+if (tgApp) {
+  try {
+    tgApp.ready();
+    tgApp.expand();
+    tgApp.setHeaderColor && tgApp.setHeaderColor("#0F1319");
+    tgApp.setBackgroundColor && tgApp.setBackgroundColor("#0F1319");
+  } catch (e) {}
+}
+
+const Storage = {
+  getItem(key){
+    if (useCloud){
+      return new Promise((resolve) => {
+        tgApp.CloudStorage.getItem(key, (err, value) => resolve(err ? null : (value || null)));
+      });
+    }
+    return Promise.resolve(localStorage.getItem(key));
+  },
+  setItem(key, value){
+    if (useCloud){
+      return new Promise((resolve) => tgApp.CloudStorage.setItem(key, value, () => resolve()));
+    }
+    localStorage.setItem(key, value);
+    return Promise.resolve();
+  },
+  removeItem(key){
+    if (useCloud){
+      return new Promise((resolve) => tgApp.CloudStorage.removeItem(key, () => resolve()));
+    }
+    localStorage.removeItem(key);
+    return Promise.resolve();
+  },
+  getItems(keys){
+    if (keys.length === 0) return Promise.resolve({});
+    if (useCloud){
+      return new Promise((resolve) => {
+        tgApp.CloudStorage.getItems(keys, (err, values) => resolve(err ? {} : values));
+      });
+    }
+    const out = {};
+    keys.forEach(k => { const v = localStorage.getItem(k); if (v != null) out[k] = v; });
+    return Promise.resolve(out);
+  }
+};
+
+document.getElementById("storageNote").textContent = useCloud
+  ? "☁️ Данные хранятся в Telegram Cloud — синхронизируются на всех твоих устройствах."
+  : "💾 Данные хранятся локально в этом браузере на этом устройстве.";
+
+/* ================= Состояние ================= */
+const COLORS = { long:"#2FBF8F", short:"#E85D6B", gold:"#D9A24B", muted:"#8C93A3", border:"#2A313D", text:"#E7E9ED" };
+let journals = [];
+let activeJournalId = null;
+let trades = [];
+let deposit = 0;
+let filterDir = "Все";
+let periodMode = "all";
+let dateFromVal = "";
+let dateToVal = "";
+
+function genId(){
+  return Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+}
+function escapeHtml(s){ return (s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ================= Миграция старых версий ================= */
+async function migrateLegacyToJournal(){
+  const journalsRaw = await Storage.getItem("journals");
+  if (journalsRaw) return; // уже на новой схеме
+
+  if (!useCloud){
+    // очень старые ключи из первой версии приложения
+    if (!localStorage.getItem("trades_index") && localStorage.getItem("zenta_trades")){
+      try {
+        const arr = JSON.parse(localStorage.getItem("zenta_trades"));
+        const ids = [];
+        arr.forEach(t => {
+          const id = t.id || genId();
+          localStorage.setItem("trade_" + id, JSON.stringify({ ...t, id }));
+          ids.push(id);
+        });
+        localStorage.setItem("trades_index", JSON.stringify(ids));
+      } catch (e) {}
+    }
+    const legacyDep = localStorage.getItem("zenta_deposit");
+    if (legacyDep && !localStorage.getItem("deposit")) localStorage.setItem("deposit", legacyDep);
+  }
+
+  const defaultId = "default";
+  const legacyDeposit = await Storage.getItem("deposit");
+  const legacyIndexRaw = await Storage.getItem("trades_index");
+  if (legacyDeposit) await Storage.setItem("deposit_" + defaultId, legacyDeposit);
+  if (legacyIndexRaw){
+    try {
+      const ids = JSON.parse(legacyIndexRaw);
+      const keys = ids.map(id => "trade_" + id);
+      const items = await Storage.getItems(keys);
+      for (const id of ids){
+        const raw = items["trade_" + id];
+        if (raw) await Storage.setItem("trade_" + defaultId + "_" + id, raw);
+      }
+      await Storage.setItem("trades_index_" + defaultId, JSON.stringify(ids));
+    } catch (e) {}
+  }
+
+  await Storage.setItem("journals", JSON.stringify([{ id: defaultId, name: "WSM Book" }]));
+  await Storage.setItem("active_journal", defaultId);
+}
+
+/* ================= Дневники ================= */
+async function loadJournals(){
+  const raw = await Storage.getItem("journals");
+  journals = raw ? JSON.parse(raw) : [];
+  if (journals.length === 0){
+    journals = [{ id: "default", name: "WSM Book" }];
+    await Storage.setItem("journals", JSON.stringify(journals));
+  }
+  const activeRaw = await Storage.getItem("active_journal");
+  activeJournalId = (activeRaw && journals.find(j => j.id === activeRaw)) ? activeRaw : journals[0].id;
+  await Storage.setItem("active_journal", activeJournalId);
+  renderJournalSelect();
+}
+
+function renderJournalSelect(){
+  const sel = document.getElementById("journalSelect");
+  sel.innerHTML = journals.map(j =>
+    `<option value="${j.id}" ${j.id === activeJournalId ? "selected" : ""}>${escapeHtml(j.name)}</option>`
+  ).join("") + `<option value="__new__">➕ Новый дневник...</option>`;
+}
+
+document.getElementById("journalSelect").addEventListener("change", async (e) => {
+  const val = e.target.value;
+  if (val === "__new__"){
+    const name = prompt("Название нового дневника (например, название биржи):");
+    if (!name || !name.trim()){ renderJournalSelect(); return; }
+    const id = genId();
+    journals.push({ id, name: name.trim() });
+    await Storage.setItem("journals", JSON.stringify(journals));
+    activeJournalId = id;
+    await Storage.setItem("active_journal", id);
+    await Storage.setItem("deposit_" + id, "0");
+    await Storage.setItem("trades_index_" + id, "[]");
+    renderJournalSelect();
+    resetFilters();
+    await loadJournalData();
+  } else {
+    activeJournalId = val;
+    await Storage.setItem("active_journal", val);
+    resetFilters();
+    await loadJournalData();
+  }
+});
+
+async function renameJournal(){
+  const j = journals.find(x => x.id === activeJournalId);
+  const name = prompt("Новое название дневника:", j.name);
+  if (!name || !name.trim()) return;
+  j.name = name.trim();
+  await Storage.setItem("journals", JSON.stringify(journals));
+  renderJournalSelect();
+}
+
+async function deleteJournalPrompt(){
+  if (journals.length <= 1){ alert("Это единственный дневник — его нельзя удалить."); return; }
+  const j = journals.find(x => x.id === activeJournalId);
+  if (!confirm(`Удалить дневник «${j.name}» и все сделки в нём? Это необратимо.`)) return;
+
+  const idToDelete = activeJournalId;
+  const idxRaw = await Storage.getItem("trades_index_" + idToDelete);
+  const ids = idxRaw ? JSON.parse(idxRaw) : [];
+  for (const tid of ids){ await Storage.removeItem("trade_" + idToDelete + "_" + tid); }
+  await Storage.removeItem("trades_index_" + idToDelete);
+  await Storage.removeItem("deposit_" + idToDelete);
+
+  journals = journals.filter(x => x.id !== idToDelete);
+  await Storage.setItem("journals", JSON.stringify(journals));
+  activeJournalId = journals[0].id;
+  await Storage.setItem("active_journal", activeJournalId);
+  renderJournalSelect();
+  resetFilters();
+  await loadJournalData();
+}
+
+function resetFilters(){
+  filterDir = "Все";
+  periodMode = "all";
+  dateFromVal = ""; dateToVal = "";
+  [...document.querySelectorAll("#filters button")].forEach(b => b.classList.toggle("active", b.dataset.f === "Все"));
+  [...document.querySelectorAll("#periodBar > button")].forEach(b => b.classList.toggle("active", b.dataset.p === "all"));
+  document.getElementById("rangeInputs").style.display = "none";
+  document.getElementById("dateFrom").value = "";
+  document.getElementById("dateTo").value = "";
+}
+
+/* ================= Загрузка/сохранение сделок текущего дневника ================= */
+async function loadJournalData(){
+  const depVal = await Storage.getItem("deposit_" + activeJournalId);
+  deposit = depVal ? Number(depVal) : 0;
+  document.getElementById("depositInput").value = deposit;
+
+  const idxVal = await Storage.getItem("trades_index_" + activeJournalId);
+  const ids = idxVal ? JSON.parse(idxVal) : [];
+  if (ids.length){
+    const keys = ids.map(id => "trade_" + activeJournalId + "_" + id);
+    const items = await Storage.getItems(keys);
+    trades = ids.map(id => {
+      const raw = items["trade_" + activeJournalId + "_" + id];
+      if (!raw) return null;
+      try { return JSON.parse(raw); } catch (e) { return null; }
+    }).filter(Boolean);
+  } else {
+    trades = [];
+  }
+  render();
+}
+
+async function persistDeposit(){ await Storage.setItem("deposit_" + activeJournalId, String(deposit)); }
+async function persistIndex(){ await Storage.setItem("trades_index_" + activeJournalId, JSON.stringify(trades.map(t => t.id))); }
+async function persistNewTrade(t){
+  await Storage.setItem("trade_" + activeJournalId + "_" + t.id, JSON.stringify(t));
+  await persistIndex();
+}
+async function persistDeleteTrade(id){
+  await Storage.removeItem("trade_" + activeJournalId + "_" + id);
+  await persistIndex();
+}
+
+/* ================= UI: депозит ================= */
+document.getElementById("depositInput").addEventListener("change", async (e) => {
+  const n = Number(e.target.value);
+  deposit = (isNaN(n) || n < 0) ? 0 : n;
+  e.target.value = deposit;
+  await persistDeposit();
+  render();
+});
+
+/* ================= UI: фильтр направления ================= */
+document.getElementById("filters").addEventListener("click", (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  filterDir = e.target.dataset.f;
+  [...document.querySelectorAll("#filters button")].forEach(b => b.classList.toggle("active", b.dataset.f === filterDir));
+  render();
+});
+
+/* ================= UI: период ================= */
+document.getElementById("periodBar").addEventListener("click", (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  periodMode = e.target.dataset.p;
+  [...document.querySelectorAll("#periodBar > button")].forEach(b => b.classList.toggle("active", b.dataset.p === periodMode));
+  document.getElementById("rangeInputs").style.display = periodMode === "range" ? "flex" : "none";
+  render();
+});
+document.getElementById("dateFrom").addEventListener("change", (e) => { dateFromVal = e.target.value; render(); });
+document.getElementById("dateTo").addEventListener("change", (e) => { dateToVal = e.target.value; render(); });
+
+/* ================= UI: модалка сделки ================= */
+function openModal(){
+  document.getElementById("tradeForm").reset();
+  document.getElementById("f_date").value = new Date().toISOString().slice(0,10);
+  hideFormError();
+  updateRRPreview();
+  document.getElementById("modalBg").classList.add("open");
+}
+function closeModal(){
+  document.getElementById("modalBg").classList.remove("open");
+  document.getElementById("tradeForm").reset();
+  hideFormError();
+}
+document.getElementById("modalBg").addEventListener("click", closeModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  closeModal();
+  closePosterModal();
+});
+
+function showFormError(msg){
+  const el = document.getElementById("formError");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+function hideFormError(){ document.getElementById("formError").style.display = "none"; }
+
+/* ---- Авто-расчёт R:R и предпросмотр результата ---- */
+function computeRR(entry, sl, tp){
+  entry = Number(entry); sl = Number(sl); tp = Number(tp);
+  if (!entry || !sl || !tp || entry === sl) return null;
+  const risk = Math.abs(entry - sl);
+  const reward = Math.abs(tp - entry);
+  if (risk <= 0) return null;
+  return reward / risk;
+}
+
+function updateRRPreview(){
+  const entry = document.getElementById("f_entry").value;
+  const sl = document.getElementById("f_sl").value;
+  const tp = document.getElementById("f_tp").value;
+  const rr = computeRR(entry, sl, tp);
+  document.getElementById("rrValue").textContent = rr != null ? ("1 : " + rr.toFixed(2)) : "—";
+  updateResultPreview();
+}
+
+function updateResultPreview(){
+  const result = document.getElementById("f_result").value;
+  const risk = Number(document.getElementById("f_risk").value) || 0;
+  const entry = document.getElementById("f_entry").value;
+  const sl = document.getElementById("f_sl").value;
+  const tp = document.getElementById("f_tp").value;
+  const rr = computeRR(entry, sl, tp);
+
+  const autoBlock = document.getElementById("autoBlock");
+  const manualExit = document.getElementById("manualExitField");
+  const manualPnl = document.getElementById("manualPnlField");
+  const preview = document.getElementById("autoPreviewText");
+
+  if (result === "manual"){
+    autoBlock.style.display = "none";
+    manualExit.style.display = "flex";
+    manualPnl.style.display = "flex";
+    return;
+  }
+  manualExit.style.display = "none";
+  manualPnl.style.display = "none";
+  autoBlock.style.display = "flex";
+
+  preview.classList.remove("tp","sl");
+  if (result === "tp"){
+    preview.classList.add("tp");
+    if (rr != null && risk > 0){
+      preview.textContent = `Выход по тейку ${tp}. PnL: +${(risk*rr).toFixed(2)} $  (R: +${rr.toFixed(2)})`;
+    } else {
+      preview.textContent = "Заполни стоп, тейк и риск, чтобы увидеть расчёт PnL";
+    }
+  } else { // sl
+    preview.classList.add("sl");
+    if (risk > 0){
+      preview.textContent = `Выход по стопу ${sl || "—"}. PnL: −${risk.toFixed(2)} $  (R: −1.00)`;
+    } else {
+      preview.textContent = "Заполни риск, чтобы увидеть расчёт PnL";
+    }
+  }
+}
+
+["f_entry","f_sl","f_tp"].forEach(id => document.getElementById(id).addEventListener("input", updateRRPreview));
+["f_risk"].forEach(id => document.getElementById(id).addEventListener("input", updateResultPreview));
+document.getElementById("f_result").addEventListener("change", updateResultPreview);
+
+document.getElementById("tradeForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hideFormError();
+
+  const pair = document.getElementById("f_pair").value.trim();
+  const entry = document.getElementById("f_entry").value;
+  if (!pair || entry === ""){ showFormError("Укажи хотя бы пару и цену входа."); return; }
+
+  const sl = document.getElementById("f_sl").value;
+  const tp = document.getElementById("f_tp").value;
+  const risk = Number(document.getElementById("f_risk").value) || 0;
+  const result = document.getElementById("f_result").value;
+  const rr = computeRR(entry, sl, tp);
+
+  let exit, pnl, rMultiple;
+
+  if (result === "manual"){
+    exit = document.getElementById("f_exit").value;
+    const pnlRaw = document.getElementById("f_pnl").value;
+    if (pnlRaw === ""){ showFormError("Укажи PnL для сделки, закрытой вручную."); return; }
+    pnl = pnlRaw;
+    rMultiple = risk > 0 ? (Number(pnl) / risk).toFixed(2) : "";
+  } else if (result === "tp"){
+    if (rr == null){ showFormError("Укажи стоп и тейк — они нужны для расчёта результата по тейку."); return; }
+    if (risk <= 0){ showFormError("Укажи риск в $, чтобы посчитать PnL по тейку."); return; }
+    exit = tp;
+    pnl = (risk * rr).toFixed(2);
+    rMultiple = rr.toFixed(2);
+  } else { // sl
+    if (risk <= 0){ showFormError("Укажи риск в $, чтобы посчитать PnL по стопу."); return; }
+    exit = sl;
+    pnl = (-risk).toFixed(2);
+    rMultiple = "-1.00";
+  }
+
+  const t = {
+    id: genId(),
+    date: document.getElementById("f_date").value,
+    pair,
+    direction: document.getElementById("f_direction").value,
+    setup: document.getElementById("f_setup").value,
+    entry, sl, tp,
+    exit, pnl, rMultiple,
+    risk: risk || "",
+    result,
+    notes: document.getElementById("f_notes").value,
+  };
+
+  trades.push(t);
+  closeModal();
+  render();
+  await persistNewTrade(t);
+});
+
+async function deleteTrade(id){
+  trades = trades.filter(t => t.id !== id);
+  render();
+  await persistDeleteTrade(id);
+}
+
+/* ================= Фильтрация по периоду ================= */
+function getPeriodFiltered(list){
+  if (periodMode !== "range") return list;
+  return list.filter(t =>
+    (!dateFromVal || t.date >= dateFromVal) && (!dateToVal || t.date <= dateToVal)
+  );
+}
+
+/* ================= Статистика ================= */
+function computeStats(sorted){
+  const wins = sorted.filter(t => Number(t.pnl) > 0);
+  const losses = sorted.filter(t => Number(t.pnl) < 0);
+  const decisive = wins.length + losses.length;
+  const winRate = decisive ? ((wins.length/decisive)*100).toFixed(1)+"%" : "—";
+  const totalPnl = sorted.reduce((s,t)=>s+Number(t.pnl||0),0);
+  const rVals = sorted.filter(t=>t.rMultiple!=="" && t.rMultiple!=null).map(t=>Number(t.rMultiple));
+  const avgR = rVals.length ? (rVals.reduce((a,b)=>a+b,0)/rVals.length).toFixed(2)+"R" : "—";
+  const grossWin = wins.reduce((s,t)=>s+Number(t.pnl),0);
+  const grossLoss = Math.abs(losses.reduce((s,t)=>s+Number(t.pnl),0));
+  const profitFactor = grossLoss>0 ? (grossWin/grossLoss).toFixed(2) : (grossWin>0?"∞":"—");
+  const balance = deposit + totalPnl;
+  const returnPct = deposit>0 ? ((totalPnl/deposit)*100).toFixed(1)+"%" : "—";
+  return {winRate,totalPnl,avgR,profitFactor,count:sorted.length,balance,returnPct};
+}
+
+function statCard(label, value, accent){
+  return `<div class="stat" style="border-left-color:${accent||'#3A4250'}">
+    <div class="label">${label}</div>
+    <div class="value mono">${value}</div>
+  </div>`;
+}
+function renderStats(s){
+  const el = document.getElementById("stats");
+  const posColor = s.totalPnl >= 0 ? COLORS.long : COLORS.short;
+  el.innerHTML = `
+    ${statCard("💰 Баланс", s.balance.toFixed(2), posColor)}
+    ${statCard("📈 Доходность", s.returnPct, posColor)}
+    ${statCard("🎯 Win Rate", s.winRate, COLORS.gold)}
+    ${statCard("⚖️ Средний R", s.avgR)}
+    ${statCard("📊 Profit Factor", s.profitFactor)}
+    ${statCard("🧾 Сделок", s.count)}
+  `;
+}
+
+/* ================= График ================= */
+function buildEquityPoints(sorted){
+  let cum = deposit;
+  const points = [{x:0, y:deposit, label:"Старт"}];
+  sorted.forEach((t,i) => { cum += Number(t.pnl||0); points.push({x:i+1, y:Number(cum.toFixed(2)), label:t.date}); });
+  return points;
+}
+function renderChart(sorted){
+  const holder = document.getElementById("chartHolder");
+  if (sorted.length === 0){
+    holder.innerHTML = `<div class="empty">Добавь первую сделку — здесь появится кривая капитала.</div>`;
+    return;
+  }
+  const points = buildEquityPoints(sorted);
+  const W = 860, H = 220, PAD = 30;
+  const ys = points.map(p=>p.y);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const rangeY = (maxY - minY) || 1;
+  const stepX = (W - PAD*2) / (points.length - 1 || 1);
+  const coord = (p,i) => {
+    const x = PAD + i*stepX;
+    const y = H - PAD - ((p.y - minY)/rangeY)*(H - PAD*2);
+    return [x,y];
+  };
+  const pathPts = points.map((p,i)=>coord(p,i));
+  const linePath = pathPts.map((c,i)=> (i===0?"M":"L")+c[0].toFixed(1)+","+c[1].toFixed(1)).join(" ");
+  const areaPath = linePath + ` L${pathPts[pathPts.length-1][0].toFixed(1)},${H-PAD} L${pathPts[0][0].toFixed(1)},${H-PAD} Z`;
+  const zeroY = H - PAD - ((deposit - minY)/rangeY)*(H-PAD*2);
+
+  holder.innerHTML = `
+  <svg id="chartSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${COLORS.gold}" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="${COLORS.gold}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <line x1="${PAD}" y1="${zeroY.toFixed(1)}" x2="${W-PAD}" y2="${zeroY.toFixed(1)}" stroke="${COLORS.border}" stroke-dasharray="4 4"/>
+    <path d="${areaPath}" fill="url(#grad)" stroke="none"/>
+    <path d="${linePath}" fill="none" stroke="${COLORS.gold}" stroke-width="2.5"/>
+  </svg>`;
+}
+
+/* ================= Таблица ================= */
+function resultIcon(r){
+  return r === "tp" ? "🎯" : r === "sl" ? "🛑" : "✋";
+}
+function renderTable(periodTrades){
+  const holder = document.getElementById("tableHolder");
+  let list = [...periodTrades].reverse();
+  if (filterDir !== "Все") list = list.filter(t => t.direction === filterDir);
+  if (list.length === 0){
+    holder.innerHTML = `<div class="empty">Сделок пока нет.</div>`;
+    return;
+  }
+  const rows = list.map(t => `
+    <tr>
+      <td>${t.date}</td>
+      <td><b>${escapeHtml(t.pair)}</b></td>
+      <td><span class="pill ${t.direction==='Long'?'long':'short'}">${t.direction}</span></td>
+      <td style="color:${COLORS.muted}">${t.setup}</td>
+      <td class="mono">${t.entry}</td>
+      <td class="mono">${t.exit || "—"}</td>
+      <td class="mono">${t.rMultiple!==""?t.rMultiple+"R":"—"}</td>
+      <td class="mono" style="font-weight:700;color:${Number(t.pnl)>0?COLORS.long:Number(t.pnl)<0?COLORS.short:COLORS.muted}">
+        ${Number(t.pnl)>=0?"+":""}${t.pnl}
+      </td>
+      <td style="text-align:center;" title="${t.result==='tp'?'Тейк':t.result==='sl'?'Стоп':'Вручную'}">${resultIcon(t.result)}</td>
+      <td>
+        <button class="table-icon-btn" onclick="shareTrade('${t.id}')" title="Карточка результата">🖼</button>
+        <button class="table-icon-btn" onclick="deleteTrade('${t.id}')" title="Удалить">🗑</button>
+      </td>
+    </tr>`).join("");
+  holder.innerHTML = `<table>
+    <thead><tr><th>Дата</th><th>Пара</th><th>Напр.</th><th>Сетап</th><th>Вход</th><th>Выход</th><th>R</th><th>PnL</th><th></th><th></th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function render(){
+  const periodTrades = getPeriodFiltered(trades);
+  const sorted = [...periodTrades].sort((a,b)=> new Date(a.date) - new Date(b.date));
+  const s = computeStats(sorted);
+  renderStats(s);
+  renderChart(sorted);
+  renderTable(periodTrades);
+}
+
+/* ================= Карточки результатов (плакаты) ================= */
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function drawBaseCard(ctx,W,H){
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, "#171C24");
+  grad.addColorStop(1, "#0B0E13");
+  ctx.fillStyle = grad;
+  roundRect(ctx,0,0,W,H,48);
+  ctx.fill();
+  ctx.strokeStyle = "#2A313D";
+  ctx.lineWidth = 2;
+  roundRect(ctx,2,2,W-4,H-4,46);
+  ctx.stroke();
+}
+function drawMiniCandles(ctx, cx, cy, scale, up){
+  const positive = up;
+  const colors = positive ? ["#2FBF8F","#D9A24B","#2FBF8F"] : ["#E85D6B","#D9A24B","#E85D6B"];
+  const n = 3;
+  for(let i=0;i<n;i++){
+    const x = cx + (i - 1) * 34 * scale;
+    const h = (positive ? [40,64,90] : [90,64,40])[i] * scale;
+    const y = cy + 45*scale - h;
+    ctx.strokeStyle = colors[i];
+    ctx.lineWidth = 3*scale;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 14*scale);
+    ctx.lineTo(x, y + h + 14*scale);
+    ctx.stroke();
+    ctx.fillStyle = colors[i];
+    roundRect(ctx, x - 9*scale, y, 18*scale, h, 4*scale);
+    ctx.fill();
+  }
+}
+function spacedText(ctx, text, cx, y, spacing){
+  ctx.font = "700 28px sans-serif";
+  const widths = [...text].map(ch => ctx.measureText(ch).width + spacing);
+  const total = widths.reduce((a,b)=>a+b,0);
+  let x = cx - total/2;
+  ctx.textAlign = "left";
+  [...text].forEach((ch,i) => { ctx.fillText(ch, x, y); x += widths[i]; });
+  ctx.textAlign = "center";
+}
+function hexToRgba(hex, alpha){
+  const v = hex.replace("#","");
+  const r = parseInt(v.substring(0,2),16);
+  const g = parseInt(v.substring(2,4),16);
+  const b = parseInt(v.substring(4,6),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function generateTradePosterDataUrl(t){
+  const W = 1080, H = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  drawBaseCard(ctx, W, H);
+
+  const pnl = Number(t.pnl);
+  const positive = pnl >= 0;
+  const mainColor = positive ? COLORS.long : COLORS.short;
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = COLORS.gold;
+  spacedText(ctx, "WSM BOOK", W/2, 130, 4);
+
+  ctx.fillStyle = "#E7E9ED";
+  ctx.font = "700 64px sans-serif";
+  ctx.fillText(t.pair.toUpperCase(), W/2, 210);
+
+  const dirText = t.direction === "Long" ? "LONG" : "SHORT";
+  const pillColor = t.direction === "Long" ? COLORS.long : COLORS.short;
+  ctx.font = "700 28px sans-serif";
+  const pillW = ctx.measureText(dirText).width + 60;
+  ctx.fillStyle = hexToRgba(pillColor, 0.15);
+  roundRect(ctx, W/2 - pillW/2, 240, pillW, 56, 28);
+  ctx.fill();
+  ctx.strokeStyle = hexToRgba(pillColor, 0.5);
+  ctx.lineWidth = 2;
+  roundRect(ctx, W/2 - pillW/2, 240, pillW, 56, 28);
+  ctx.stroke();
+  ctx.fillStyle = pillColor;
+  ctx.fillText(dirText, W/2, 278);
+
+  ctx.fillStyle = mainColor;
+  ctx.font = "800 150px ui-monospace, Consolas, monospace";
+  const pnlText = (positive ? "+" : "") + pnl.toFixed(2) + " $";
+  ctx.fillText(pnlText, W/2, 560);
+
+  if (t.rMultiple !== "" && t.rMultiple != null){
+    ctx.fillStyle = "#8C93A3";
+    ctx.font = "600 40px ui-monospace, Consolas, monospace";
+    const rNum = Number(t.rMultiple);
+    ctx.fillText((rNum>=0?"+":"") + rNum.toFixed(2) + "R", W/2, 630);
+  }
+
+  ctx.fillStyle = "#8C93A3";
+  ctx.font = "500 34px ui-monospace, Consolas, monospace";
+  const exitTxt = t.exit ? t.exit : "—";
+  ctx.fillText(`Вход ${t.entry}  →  Выход ${exitTxt}`, W/2, 760);
+
+  ctx.font = "600 30px sans-serif";
+  ctx.fillStyle = "#E7E9ED";
+  ctx.fillText(t.setup, W/2, 820);
+
+  drawMiniCandles(ctx, W/2, 950, 2.1, positive);
+
+  ctx.fillStyle = "#5B6270";
+  ctx.font = "500 28px sans-serif";
+  ctx.fillText(t.date, W/2, H - 70);
+
+  return canvas.toDataURL("image/png");
+}
+
+function generateSummaryPosterDataUrl(){
+  const periodTrades = getPeriodFiltered(trades);
+  const sorted = [...periodTrades].sort((a,b)=> new Date(a.date) - new Date(b.date));
+  const s = computeStats(sorted);
+  const points = buildEquityPoints(sorted);
+
+  const W = 1080, H = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  drawBaseCard(ctx, W, H);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = COLORS.gold;
+  spacedText(ctx, "WSM BOOK · ИТОГИ", W/2, 130, 3);
+
+  ctx.fillStyle = "#8C93A3";
+  ctx.font = "500 30px sans-serif";
+  ctx.fillText("Баланс", W/2, 210);
+
+  const positive = s.totalPnl >= 0;
+  const mainColor = positive ? COLORS.long : COLORS.short;
+  ctx.fillStyle = "#E7E9ED";
+  ctx.font = "800 130px ui-monospace, Consolas, monospace";
+  ctx.fillText(s.balance.toFixed(2) + " $", W/2, 340);
+
+  ctx.fillStyle = mainColor;
+  ctx.font = "700 44px ui-monospace, Consolas, monospace";
+  ctx.fillText(`${positive?"+":""}${s.totalPnl.toFixed(2)} $  (${s.returnPct})`, W/2, 410);
+
+  if (points.length > 1){
+    const cx0 = 140, cx1 = W - 140, cy0 = 470, cy1 = 620;
+    const ys = points.map(p=>p.y);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const rangeY = (maxY - minY) || 1;
+    const stepX = (cx1 - cx0) / (points.length - 1);
+    ctx.beginPath();
+    points.forEach((p,i) => {
+      const x = cx0 + i*stepX;
+      const y = cy1 - ((p.y - minY)/rangeY)*(cy1-cy0);
+      if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle = COLORS.gold;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+
+  const gridY = 700;
+  const cellW = (W - 160) / 2;
+  const cellH = 150;
+  const gap = 24;
+  const cells = [
+    ["Win Rate", s.winRate],
+    ["Profit Factor", s.profitFactor],
+    ["Средний R", s.avgR],
+    ["Сделок", String(s.count)],
+  ];
+  cells.forEach((c, i) => {
+    const col = i % 2, row = Math.floor(i/2);
+    const x = 80 + col*(cellW+gap);
+    const y = gridY + row*(cellH+gap);
+    ctx.fillStyle = "#1E2530";
+    roundRect(ctx, x, y, cellW, cellH, 20);
+    ctx.fill();
+    ctx.strokeStyle = "#2A313D";
+    ctx.lineWidth = 2;
+    roundRect(ctx, x, y, cellW, cellH, 20);
+    ctx.stroke();
+    ctx.fillStyle = "#8C93A3";
+    ctx.font = "600 26px sans-serif";
+    ctx.fillText(c[0], x + cellW/2, y + 52);
+    ctx.fillStyle = "#E7E9ED";
+    ctx.font = "700 46px ui-monospace, Consolas, monospace";
+    ctx.fillText(c[1], x + cellW/2, y + 108);
+  });
+
+  ctx.fillStyle = "#5B6270";
+  ctx.font = "500 28px sans-serif";
+  const j = journals.find(x=>x.id===activeJournalId);
+  const label = periodMode === "range" && (dateFromVal || dateToVal)
+    ? `${dateFromVal || "…"} — ${dateToVal || "…"}`
+    : "за всё время";
+  ctx.fillText(`${j ? j.name + " · " : ""}${label}`, W/2, H - 60);
+
+  return canvas.toDataURL("image/png");
+}
+
+function openPosterModal(dataUrl){
+  document.getElementById("posterImg").src = dataUrl;
+  document.getElementById("posterDownload").href = dataUrl;
+  document.getElementById("posterModalBg").classList.add("open");
+}
+function closePosterModal(){ document.getElementById("posterModalBg").classList.remove("open"); }
+document.getElementById("posterModalBg").addEventListener("click", closePosterModal);
+
+function shareTrade(id){
+  const t = trades.find(x => x.id === id);
+  if (!t) return;
+  openPosterModal(generateTradePosterDataUrl(t));
+}
+function shareSummary(){
+  if (trades.length === 0){ alert("Сначала добавь хотя бы одну сделку."); return; }
+  openPosterModal(generateSummaryPosterDataUrl());
+}
+
+/* ================= Старт ================= */
+async function init(){
+  await migrateLegacyToJournal();
+  await loadJournals();
+  await loadJournalData();
+}
+init();
+
+if ("serviceWorker" in navigator){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
